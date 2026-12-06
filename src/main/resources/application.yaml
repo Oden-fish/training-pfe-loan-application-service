@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: loan-application-service
+  # 既定値はローカルの依存サービス(compose.yaml)の接続情報。
+  # クラスター上では環境変数(SPRING_DATASOURCE_URL など)で上書きする
+  datasource:
+    url: jdbc:postgresql://localhost:5432/loan
+    username: loan
+    password: loan
+
+server:
+  port: 8081
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true

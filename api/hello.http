@@ -1,0 +1,11 @@
+# 動作確認用のリクエスト。VS Code で開き、各リクエストの上の「Send Request」をクリックする(REST Client の拡張機能)。
+# 先に make deps-up と make run を実行しておく。
+
+### Hello World(DB の greeting テーブルから読む)
+GET http://localhost:8081/hello
+
+### ヘルスチェック
+GET http://localhost:8081/actuator/health
+
+### 信用情報機関の模擬(WireMock)
+GET http://localhost:8089/ping
