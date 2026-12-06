@@ -9,8 +9,13 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
 
-  /** イメージのタグは training-pfe-workshop の versions.env(POSTGRES_VERSION)と compose.yaml に合わせる。 */
-  static final String POSTGRES_IMAGE = "docker.io/library/postgres:19.0";
+  /**
+   * イメージのタグは training-pfe-workshop の versions.env(POSTGRES_VERSION)と compose.yaml に合わせる。
+   *
+   * <p>名前は {@code docker.io/library/} を付けない短い形で書く。PostgreSQLContainer は名前が {@code postgres}
+   * と一致するかを確かめるため、付けると互換性のエラーになる。
+   */
+  static final String POSTGRES_IMAGE = "postgres:19.0";
 
   @Bean
   @ServiceConnection
