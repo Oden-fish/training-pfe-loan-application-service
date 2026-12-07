@@ -2,7 +2,7 @@
 
 与信審査アプリ: 融資申込の受付と審査ワークフロー (Spring Boot)
 
-> **現在は Hello World の段階です。** 開発環境(Dev Container、`make`、依存サービス)が動くことを確かめるための最小限のコードだけが入っています。申込と審査の機能は、これから実装します。
+> **現在は Hello World の段階です。** 開発環境が動くことと、依存サービスに接続できることを確かめるための最小限のコードだけが入っています。申込と審査の機能は、これから実装します。
 
 | 項目 | 内容 |
 |---|---|
@@ -55,10 +55,10 @@ make lint    # フォーマットのチェック(Spotless)。指摘があれば 
 
 | テスト | 内容 |
 |---|---|
-| `HelloControllerTest` | コントローラーだけの単体テスト。DB はモックにする |
-| `HelloIntegrationTest` | アプリ全体を起動するテスト。Testcontainers が PostgreSQL(`postgres:19.0`)のコンテナを起動し、Flyway のマイグレーションを適用した DB から読めることを確認する |
+| `HelloControllerTest` | コントローラーだけの単体テスト。DB と Kafka はモックにする |
+| `HelloIntegrationTest` | アプリ全体を起動するテスト。Testcontainers が PostgreSQL(`postgres:19.0`)と Kafka(`apache/kafka:4.3.2`)のコンテナを起動し、Flyway のマイグレーションを適用した DB から読めることと、Kafka にイベントを送れることを確認する |
 
-テストの実行中に別のターミナルで `docker ps` を実行すると、Testcontainers が起動した `postgres` と `testcontainers/ryuk` のコンテナが見えます。テストが終わると自動で削除されます。
+テストの実行中に別のターミナルで `docker ps` を実行すると、Testcontainers が起動した `postgres`、`apache/kafka`、`testcontainers/ryuk` のコンテナが見えます。テストが終わると自動で削除されます。
 
 ### 3. ローカルで起動して API を呼ぶ
 
@@ -95,10 +95,17 @@ SELECT version, description, success FROM flyway_schema_history;  -- V1 が succ
 \q
 ```
 
+アプリから Kafka にイベント(CloudEvents の binary モード)を送り、届いたことを確認します。
+
 ```bash
-make kafka-publish EVENT=dev/events/hello.txt   # サンプルのイベント(CloudEvents の binary モード)を送る
-make kafka-consume                              # ヘッダー(ce_type など)と値が表示される。Ctrl+C で終了
+curl -s -X POST http://localhost:8081/hello/events \
+  -H 'Content-Type: application/json' -d '{"message":"Hello, Kafka"}'
+# {"id":"<UUID>","type":"loan.hello.v1","message":"Hello, Kafka"}
+
+make kafka-consume   # ヘッダー(ce_type など)と値が表示される。Ctrl+C で終了
 ```
+
+Kafka が止まっていると、数秒後に 503 が返ります(`docker compose stop kafka` で試せます)。
 
 終わったら停止します。依存サービスのデータは消えます。
 
@@ -167,6 +174,8 @@ Makefile                共通のターゲット(CI も同じターゲットを�
 |---|---|---|
 | DB の URL | `jdbc:postgresql://localhost:5432/loan` | `SPRING_DATASOURCE_URL` |
 | DB のユーザー / パスワード | `loan` / `loan`(ローカル専用) | `SPRING_DATASOURCE_USERNAME` / `SPRING_DATASOURCE_PASSWORD` |
+| Kafka の接続先 | `localhost:9092` | `SPRING_KAFKA_BOOTSTRAP_SERVERS` |
+| イベントを送るトピック | `loan-application-events` | `LOAN_EVENTS_TOPIC` |
 | ポート | `8081` | `SERVER_PORT` |
 
 ## バージョン
@@ -179,7 +188,7 @@ Makefile                共通のターゲット(CI も同じターゲットを�
 | Maven | `.mvn/wrapper/maven-wrapper.properties` |
 | JDK、kubectl、Helm、GitHub CLI | `.devcontainer/devcontainer.json` |
 | kind | `.devcontainer/post-create.sh` |
-| PostgreSQL、Kafka、WireMock | `compose.yaml`、`src/test/java/.../TestcontainersConfiguration.java`(PostgreSQL) |
+| PostgreSQL、Kafka、WireMock | `compose.yaml`、`src/test/java/.../TestcontainersConfiguration.java`(PostgreSQL、Kafka) |
 
 ## トラブルシューティング
 
