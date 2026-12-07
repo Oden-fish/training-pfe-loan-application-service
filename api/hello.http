@@ -4,6 +4,12 @@
 ### Hello World(DB の greeting テーブルから読む)
 GET http://localhost:8081/hello
 
+### イベントを送る(Kafka のトピック loan-application-events に届く。make kafka-consume で確認する)
+POST http://localhost:8081/hello/events
+Content-Type: application/json
+
+{ "message": "Hello, Kafka" }
+
 ### ヘルスチェック
 GET http://localhost:8081/actuator/health
 

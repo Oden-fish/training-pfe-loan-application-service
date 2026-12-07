@@ -7,6 +7,20 @@ spring:
     url: jdbc:postgresql://localhost:5432/loan
     username: loan
     password: loan
+  # クラスター上では環境変数 SPRING_KAFKA_BOOTSTRAP_SERVERS で上書きする
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      # Kafka に接続できないとき、API の呼び出しを長く待たせずにエラーにする(既定は 60 秒と 120 秒)
+      properties:
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
+
+# イベントを送るトピック。環境変数 LOAN_EVENTS_TOPIC で上書きする
+loan:
+  events:
+    topic: loan-application-events
 
 server:
   port: 8081
