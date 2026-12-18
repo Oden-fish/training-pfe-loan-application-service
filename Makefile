@@ -44,7 +44,7 @@ fmt: ## フォーマットの自動修正(Spotless)
 
 .PHONY: run
 run: ## アプリをローカルで起動する(http://localhost:8081、DevTools のホットリロードあり)
-	$(MVNW) spring-boot:run
+	FLAGD_HOST=localhost $(MVNW) spring-boot:run
 
 .PHONY: image
 image: ## コンテナイメージを作る(Jib)。REGISTRY を指定すると push する

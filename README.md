@@ -8,7 +8,8 @@
 |---|---|
 | 言語 | Java 25、Spring Boot 4.2(ビルドは Maven Wrapper の `./mvnw`) |
 | アプリのポート | 8081 |
-| 依存サービス | PostgreSQL(DB)、Kafka(イベントの送信)、WireMock(信用情報機関の API の模擬) |
+| 依存サービス | PostgreSQL(DB)、Kafka(イベントの送信)、WireMock(信用情報機関の API の模擬)、flagd(機能フラグ) |
+| Dapr(Ch7) | プロファイル `dapr` で、イベントを Kafka に直接ではなく Dapr の pub/sub に送る(Dapr の Spring Boot starter の `DaprClient`) |
 | DB のスキーマ | Flyway で管理する(`src/main/resources/db/migration/`)。アプリの起動時に適用される |
 
 ## 開発環境
@@ -55,7 +56,9 @@ make lint    # フォーマットのチェック(Spotless)。指摘があれば 
 
 | テスト | 内容 |
 |---|---|
-| `HelloControllerTest` | コントローラーだけの単体テスト。DB と Kafka はモックにする |
+| `HelloControllerTest` | コントローラーだけの単体テスト。DB、イベントの送信、機能フラグはモックにする |
+| `DaprHelloEventPublisherTest` | Dapr の pub/sub への送信。`DaprClient` をモックにして、CloudEvents の属性をメタデータで渡すことを確認する |
+| `FeatureFlagsTest` | 機能フラグの評価。flagd の代わりに OpenFeature のメモリ上のプロバイダーを使う |
 | `HelloIntegrationTest` | アプリ全体を起動するテスト。Testcontainers が PostgreSQL(`postgres:19.0`)と Kafka(`apache/kafka:4.3.2`)のコンテナを起動し、Flyway のマイグレーションを適用した DB から読めることと、Kafka にイベントを送れることを確認する |
 
 テストの実行中に別のターミナルで `docker ps` を実行すると、Testcontainers が起動した `postgres`、`apache/kafka`、`testcontainers/ryuk` のコンテナが見えます。テストが終わると自動で削除されます。
@@ -65,8 +68,8 @@ make lint    # フォーマットのチェック(Spotless)。指摘があれば 
 依存サービスを起動してから、アプリを起動します。
 
 ```bash
-make deps-up   # PostgreSQL、Kafka、WireMock を起動し、Kafka のトピック loan-application-events を作る
-make deps-ps   # 3 つとも (healthy) になっていることを確認する
+make deps-up   # PostgreSQL、Kafka、WireMock、flagd を起動し、Kafka のトピック loan-application-events を作る
+make deps-ps   # flagd 以外の 3 つが (healthy) になっていることを確認する(flagd はヘルスチェックが無いので running)
 make run       # http://localhost:8081 で起動する(ソースを保存すると DevTools が再起動する)
 ```
 
@@ -106,6 +109,8 @@ make kafka-consume   # ヘッダー(ce_type など)と値が表示される。Ct
 ```
 
 Kafka が止まっていると、数秒後に 503 が返ります(`docker compose stop kafka` で試せます)。
+
+機能フラグ(OpenFeature)も試せます。`dev/flags/flags.json` の `applicationsOpen` の `defaultVariant` を `disabled` にして保存すると、数秒後から `POST /hello/events` が 503(`applications are closed`)を返します。アプリと flagd の再起動は要りません。`enabled` に戻すと元に戻ります。
 
 終わったら停止します。依存サービスのデータは消えます。
 
@@ -159,6 +164,7 @@ Dev Container の中で起動したアプリ(8081)と WireMock(8089)は、VS Cod
 .mvn/wrapper/           Maven Wrapper の設定(使う Maven のバージョン)
 api/                    動作確認用の .http ファイル(今後 OpenAPI の定義も置く)
 dev/events/             Kafka に送るサンプルのイベント
+dev/flags/              flagd のフラグの定義(ローカル用)
 dev/wiremock/mappings/  WireMock のスタブ(信用情報機関の API の模擬)
 src/main/java/          アプリのコード
 src/main/resources/     設定(application.yaml)と Flyway のマイグレーション
@@ -178,6 +184,17 @@ Makefile                共通のターゲット(CI も同じターゲットを�
 | Kafka の接続先 | `localhost:9092` | `SPRING_KAFKA_BOOTSTRAP_SERVERS` |
 | イベントを送るトピック | `loan-application-events` | `LOAN_EVENTS_TOPIC` |
 | ポート | `8081` | `SERVER_PORT` |
+| イベントの送り方 | Kafka に直接送る。プロファイル `dapr` では Dapr の pub/sub に送る(サイドカーは `localhost:3500` / `50001`) | `SPRING_PROFILES_ACTIVE=dapr` |
+| Dapr の pub/sub(Component)の名前 | `loan-pubsub` | `LOAN_EVENTS_PUBSUB_NAME` |
+| flagd の接続先 | 無し(フラグはすべて既定値)。`make run` は `localhost` を指定する | `FLAGD_HOST` / `FLAGD_PORT`(既定 8013) |
+
+機能フラグ:
+
+| フラグ | 既定値 | 内容 |
+|---|---|---|
+| `applicationsOpen` | `true` | `false` のときは、`POST /hello/events` が 503 を返す(申込の受付を止める) |
+
+プロファイル `dapr` は、Dapr のサイドカーと一緒に動かすためのものです。ローカルでは使わず、KinD で確かめます(`training-pfe-workshop` の Ch7-1)。
 
 ## バージョン
 
@@ -185,11 +202,11 @@ Makefile                共通のターゲット(CI も同じターゲットを�
 
 | 対象 | ファイル |
 |---|---|
-| Spring Boot、Jib | `pom.xml` |
+| Spring Boot、Jib、Dapr の SDK、OpenFeature | `pom.xml` |
 | Maven | `.mvn/wrapper/maven-wrapper.properties` |
 | JDK、kubectl、Helm、GitHub CLI | `.devcontainer/devcontainer.json` |
 | kind | `.devcontainer/post-create.sh` |
-| PostgreSQL、Kafka、WireMock | `compose.yaml`、`src/test/java/.../TestcontainersConfiguration.java`(PostgreSQL、Kafka) |
+| PostgreSQL、Kafka、WireMock、flagd | `compose.yaml`、`src/test/java/.../TestcontainersConfiguration.java`(PostgreSQL、Kafka) |
 
 ## トラブルシューティング
 

@@ -26,6 +26,10 @@
     <!-- versions.env の JIB_MAVEN_PLUGIN_VERSION -->
     <jib-maven-plugin.version>3.5.3</jib-maven-plugin.version>
     <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
+    <!-- Dapr の Java SDK。クラスターの Dapr(versions.env の DAPR_VERSION)とマイナーバージョンをそろえる -->
+    <dapr.version>1.19.3</dapr.version>
+    <openfeature-sdk.version>1.23.0</openfeature-sdk.version>
+    <openfeature-flagd.version>0.15.0</openfeature-flagd.version>
     <!-- make image が -Dimage=... で上書きする -->
     <image>loan-application-service:dev</image>
   </properties>
@@ -61,6 +65,23 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-kafka</artifactId>
+    </dependency>
+    <!-- イベントの送信(Dapr の pub/sub。プロファイル dapr のときだけ使う。Ch7) -->
+    <dependency>
+      <groupId>io.dapr.spring</groupId>
+      <artifactId>dapr-spring-boot-starter</artifactId>
+      <version>${dapr.version}</version>
+    </dependency>
+    <!-- 機能フラグ(OpenFeature と、フラグの提供元の flagd。Ch7) -->
+    <dependency>
+      <groupId>dev.openfeature</groupId>
+      <artifactId>sdk</artifactId>
+      <version>${openfeature-sdk.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>dev.openfeature.contrib.providers</groupId>
+      <artifactId>flagd</artifactId>
+      <version>${openfeature-flagd.version}</version>
     </dependency>
     <!-- make run(spring-boot:run)のときのホットリロード -->
     <dependency>
