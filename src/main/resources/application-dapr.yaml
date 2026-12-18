@@ -1,0 +1,8 @@
+# プロファイル dapr(Ch7)。環境変数 SPRING_PROFILES_ACTIVE=dapr で有効にする。
+# イベントを Kafka に直接送らず、Dapr のサイドカー(localhost:3500 / 50001)の pub/sub に送る。
+# Kafka の接続先は Dapr の Component に書くので、アプリには設定しない
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.kafka.autoconfigure.KafkaAutoConfiguration
+      - org.springframework.boot.kafka.autoconfigure.metrics.KafkaMetricsAutoConfiguration

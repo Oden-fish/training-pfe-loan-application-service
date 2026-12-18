@@ -17,10 +17,19 @@ spring:
         request.timeout.ms: 5000
         delivery.timeout.ms: 10000
 
-# イベントを送るトピック。環境変数 LOAN_EVENTS_TOPIC で上書きする
+  # 既定(Kafka に直接送る)では、Dapr を使わない。プロファイル dapr では application-dapr.yaml で逆にする
+  autoconfigure:
+    exclude:
+      - io.dapr.spring.boot.autoconfigure.client.DaprClientAutoConfiguration
+      - io.dapr.spring.boot.autoconfigure.client.DaprJackson3AutoConfiguration
+      - io.dapr.springboot.DaprAutoConfiguration
+
 loan:
   events:
+    # イベントを送るトピック。環境変数 LOAN_EVENTS_TOPIC で上書きする
     topic: loan-application-events
+    # プロファイル dapr のときに送る Dapr の pub/sub(Component)の名前。環境変数 LOAN_EVENTS_PUBSUB_NAME で上書きする
+    pubsub-name: loan-pubsub
 
 server:
   port: 8081
