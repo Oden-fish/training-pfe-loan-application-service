@@ -10,6 +10,8 @@ MVNW := ./mvnw -B
 # イメージの push 先(例: docker.io/<namespace>)。空のときは push せず、ローカルの Docker にだけ作る
 REGISTRY ?=
 IMAGE_TAG ?= sha-$(shell git rev-parse --short HEAD 2>/dev/null || echo dev)
+# このコミットの時刻。イメージのラベルに入れる(DORA メトリクスの「変更のリードタイム」で、デプロイまでの時間を測るため。Ch9)
+COMMITTED_AT := $(shell git log -1 --format=%cI 2>/dev/null)
 # タグ v1.2.3 を付けたコミットでは 1.2.3。make release-image で、このコミットのイメージ(IMAGE_TAG)に追加するタグ
 RELEASE_TAG := $(patsubst v%,%,$(shell git describe --tags --exact-match --match 'v[0-9]*.[0-9]*.[0-9]*' 2>/dev/null))
 # crane(イメージにタグを追加する)。バージョンは training-pfe-workshop の versions.env に合わせる
@@ -49,9 +51,9 @@ run: ## アプリをローカルで起動する(http://localhost:8081、DevTools
 .PHONY: image
 image: ## コンテナイメージを作る(Jib)。REGISTRY を指定すると push する
 ifeq ($(strip $(REGISTRY)),)
-	$(MVNW) package -DskipTests jib:dockerBuild -Dimage=$(IMAGE)
+	$(MVNW) package -DskipTests jib:dockerBuild -Dimage=$(IMAGE) -Djib.container.labels=platform.example.com/committed-at=$(COMMITTED_AT)
 else
-	$(MVNW) package -DskipTests jib:build -Dimage=$(IMAGE)
+	$(MVNW) package -DskipTests jib:build -Dimage=$(IMAGE) -Djib.container.labels=platform.example.com/committed-at=$(COMMITTED_AT)
 endif
 
 ##@ リリース
