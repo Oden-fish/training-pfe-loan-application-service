@@ -1,0 +1,60 @@
+# このサービスの API の定義。Backstage のカタログ(catalog-info.yaml)から参照する。
+# API を変えるときは、このファイルも一緒に変える
+openapi: 3.1.0
+info:
+  title: loan-application-service
+  description: 融資申込の受付と審査ワークフロー。現在は Hello World の段階
+  version: 0.1.0
+servers:
+  - url: http://localhost:8081
+    description: 手元(make run)
+paths:
+  /hello:
+    get:
+      operationId: hello
+      summary: Hello World(DB の greeting テーブルから読む)
+      responses:
+        "200":
+          description: 応答
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HelloResponse" }
+  /hello/events:
+    post:
+      operationId: publishHelloEvent
+      summary: イベントを送る(Kafka のトピック loan-application-events)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HelloEventRequest" }
+      responses:
+        "202":
+          description: イベントを送った
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HelloEvent" }
+        "400":
+          description: message が空
+        "503":
+          description: 受付を止めている(機能フラグ applicationsOpen)か、イベントを送れなかった
+components:
+  schemas:
+    HelloResponse:
+      type: object
+      required: [service, message]
+      properties:
+        service: { type: string, examples: [loan-application-service] }
+        message: { type: string, examples: ["Hello, World"] }
+    HelloEventRequest:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string, minLength: 1, examples: [hello] }
+    HelloEvent:
+      type: object
+      required: [id, type, message]
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string, description: CloudEvents の type }
+        message: { type: string }
