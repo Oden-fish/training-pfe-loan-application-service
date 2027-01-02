@@ -11,6 +11,7 @@
 | 依存サービス | PostgreSQL(DB)、Kafka(イベントの送信)、WireMock(信用情報機関の API の模擬)、flagd(機能フラグ) |
 | Dapr(Ch7) | プロファイル `dapr` で、イベントを Kafka に直接ではなく Dapr の pub/sub に送る(Dapr の Spring Boot starter の `DaprClient`) |
 | DB のスキーマ | Flyway で管理する(`src/main/resources/db/migration/`)。アプリの起動時に適用される |
+| カタログ(Backstage) | `catalog-info.yaml`(サービスと API の情報)と `api/openapi.yaml`(API の定義)。API を変えるときは、一緒に変える |
 
 ## 開発環境
 
