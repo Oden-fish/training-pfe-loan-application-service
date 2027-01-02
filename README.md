@@ -151,6 +151,9 @@ Dev Container の中で起動したアプリ(8081)と WireMock(8089)は、VS Cod
 | `make lint` / `make fmt` | フォーマットのチェックと自動修正(Spotless、google-java-format) |
 | `make run` | アプリをローカルで起動する(`./mvnw spring-boot:run`) |
 | `make image` | コンテナイメージを作る(Jib)。`REGISTRY` を指定すると push する |
+| `make scan` | イメージの脆弱性を調べる(Trivy)。直し方のある CRITICAL があれば失敗する。基準は `SCAN_SEVERITY` で変えられる(例: `SCAN_SEVERITY=HIGH,CRITICAL`) |
+| `make sbom` / `make sign` | SBOM(イメージに入っている部品の一覧)を `bin/sbom.cdx.json` に作る(Syft)/ push したイメージに署名し、SBOM を付ける(cosign)。どちらも `training-pfe-workshop` の `docs/extra/03-supply-chain.md` |
+| `make sonar` | ソースコードを SonarQube で解析する。`SONAR_HOST_URL` と `SONAR_TOKEN` を環境変数で渡す(`training-pfe-workshop` の `docs/extra/04-sonarqube.md`) |
 | `make release-image` / `make print-version` | タグ `v1.2.3` のコミットで、このコミットのイメージ(`sha-<短い SHA>`)に `1.2.3` のタグを追加する(作り直さない)/ このコミットのイメージのタグを表示する。どちらも CI が使う(`training-pfe-workshop` の Ch4-4) |
 | `make clean` | ビルドの成果物を消す |
 | `make deps-up` / `make deps-down` | 依存サービス(`compose.yaml`)の起動と停止 |
